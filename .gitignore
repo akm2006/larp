@@ -1,0 +1,8 @@
+/target
+/dist
+*.conf
+*.bak
+*.log
+*.tmp
+*.old
+*.res
