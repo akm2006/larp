@@ -213,6 +213,7 @@ assets/            SVG logos, .ico, manifest, and Win32 VERSIONINFO resource
 ## Security & Contributing
 
 - Security model, privilege separation, and vulnerability reporting: **[SECURITY.md](SECURITY.md)**
+- Privacy & data handling policy: **[PRIVACY.md](PRIVACY.md)**
 - Contribution guide and PR checklist: **[CONTRIBUTING.md](CONTRIBUTING.md)**
 - Release history: **[CHANGELOG.md](CHANGELOG.md)**
 - Full pre-1.0 development history & iteration archive: **[akm2006/larp-dev](https://github.com/akm2006/larp-dev)**
