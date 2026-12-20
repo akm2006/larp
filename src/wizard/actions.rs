@@ -1143,6 +1143,46 @@ pub(super) unsafe fn handle_hit(hwnd: HWND, data: &mut WizardWindowData, hit: Hi
                 LPARAM(0),
             );
         }
+        HitId::BtnCheckUpdate => {
+            if !data.update_checking.swap(true, Ordering::SeqCst) {
+                data.state.status_banner = Some(("Checking for updates...".to_string(), false));
+                let checking = Arc::clone(&data.update_checking);
+                let banner = Arc::clone(&data.update_banner);
+                let hwnd_raw = hwnd.0 as isize;
+                std::thread::spawn(move || {
+                    let result = match check_latest_larp_release() {
+                        Ok((tag, url)) => {
+                            if is_newer_version(APP_VERSION, &tag) {
+                                open_url(HWND::default(), &url);
+                                (
+                                    format!("Update available: {tag} — opened GitHub Releases."),
+                                    false,
+                                )
+                            } else {
+                                (format!("LARP v{APP_VERSION} is up to date."), false)
+                            }
+                        }
+                        Err(err) => {
+                            log_line(&format!("Update check failed: {err}"));
+                            (
+                                "Could not check for updates — try again later.".to_string(),
+                                true,
+                            )
+                        }
+                    };
+                    *crate::netutil::lock_or_recover(&banner) = Some(result);
+                    checking.store(false, Ordering::SeqCst);
+                    unsafe {
+                        let _ = PostMessageW(
+                            HWND(hwnd_raw as *mut core::ffi::c_void),
+                            WM_WIZ_REFRESH,
+                            WPARAM(0),
+                            LPARAM(0),
+                        );
+                    }
+                });
+            }
+        }
         HitId::BtnUninstallSvcs => {
             let pool_str = vpn_pool_path().to_string_lossy().into_owned();
             let args = format!("--uninstall --pool-path {}", quote_win_arg(&pool_str));

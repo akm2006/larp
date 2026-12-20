@@ -1216,4 +1216,32 @@ mod tests {
             WarpBackendStatus::Ready
         );
     }
+
+    #[test]
+    fn parses_semver_compares_versions_and_validates_larp_release_json() {
+        assert_eq!(parse_semver("1.0.0"), Some((1, 0, 0)));
+        assert_eq!(parse_semver("v1.2.3-beta.1"), Some((1, 2, 3)));
+        assert_eq!(parse_semver("V2.10.4"), Some((2, 10, 4)));
+        assert_eq!(parse_semver("1.2"), None);
+        assert_eq!(parse_semver("1.2.3.4"), None);
+        assert_eq!(parse_semver("invalid"), None);
+
+        assert!(is_newer_version("1.0.0", "v1.0.1"));
+        assert!(is_newer_version("1.0.9", "v1.1.0"));
+        assert!(!is_newer_version("1.0.0", "v1.0.0"));
+        assert!(!is_newer_version("1.2.0", "v1.1.9"));
+
+        let good = r#"{"tag_name":"v1.1.0","html_url":"https://github.com/akm2006/larp/releases/tag/v1.1.0"}"#;
+        assert_eq!(
+            extract_latest_larp_release(good).unwrap(),
+            (
+                "v1.1.0".to_string(),
+                "https://github.com/akm2006/larp/releases/tag/v1.1.0".to_string()
+            )
+        );
+        let evil = r#"{"tag_name":"v9.9.9","html_url":"https://evil.example/larp/releases/tag/v9.9.9"}"#;
+        assert!(extract_latest_larp_release(evil).is_err());
+        let bad_tag = r#"{"tag_name":"nightly","html_url":"https://github.com/akm2006/larp/releases/tag/nightly"}"#;
+        assert!(extract_latest_larp_release(bad_tag).is_err());
+    }
 }

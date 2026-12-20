@@ -27,16 +27,17 @@ use crate::rules::{
 };
 use crate::scm::{query_state, SvcState};
 use crate::setup::{
-    are_file_associations_registered, can_control_warp_without_admin, current_user_sid,
-    is_service_host_outdated, launch_elevated_self, launch_tracked_setup, launch_winget_install,
-    open_url, pick_conf_files, pick_single_open_file, pick_single_save_file, quote_win_arg,
-    register_file_associations, staged_files_engine_requirements, staged_files_need_ovpn_auth,
-    unregister_file_associations, warp_backend_status_for, SetupProcess,
+    are_file_associations_registered, can_control_warp_without_admin, check_latest_larp_release,
+    current_user_sid, is_newer_version, is_service_host_outdated, launch_elevated_self,
+    launch_tracked_setup, launch_winget_install, open_url, pick_conf_files, pick_single_open_file,
+    pick_single_save_file, quote_win_arg, register_file_associations,
+    staged_files_engine_requirements, staged_files_need_ovpn_auth, unregister_file_associations,
+    warp_backend_status_for, SetupProcess,
 };
 use crate::warp_native::is_native_warp_provisioned;
 use std::collections::{HashMap, HashSet};
 use std::path::PathBuf;
-use std::sync::atomic::{AtomicIsize, Ordering};
+use std::sync::atomic::{AtomicBool, AtomicIsize, Ordering};
 use std::sync::{Arc, Mutex};
 use windows::core::PCWSTR;
 use windows::Win32::Foundation::{COLORREF, HWND, LPARAM, LRESULT, POINT, RECT, WPARAM};
@@ -215,6 +216,7 @@ enum HitId {
     SsidRemove(usize),
     BtnCopyDiag,
     BtnOpenLog,
+    BtnCheckUpdate,
     BtnUninstallSvcs,
     BtnSkip,
     BtnRefresh,
@@ -545,6 +547,8 @@ struct WizardWindowData {
     visible_apps: Vec<(String, String, Option<AdaptivePlane>, bool)>,
     app_icons: HashMap<String, Option<isize>>,
     active_info: Option<(InfoTopic, RECT)>,
+    update_banner: Arc<Mutex<Option<(String, bool)>>>,
+    update_checking: Arc<AtomicBool>,
 }
 
 impl Drop for WizardWindowData {
@@ -721,6 +725,9 @@ unsafe extern "system" fn wizard_wnd_proc(
                     d.state.staged_confs.clear();
                     d.pool_count_before_apply = d.state.existing_pool_count;
                     d.pool_mtime_before_apply = current_mtime;
+                }
+                if let Some(msg) = crate::netutil::lock_or_recover(&d.update_banner).take() {
+                    d.state.status_banner = Some(msg);
                 }
                 apply_fluent_dwm_chrome(hwnd, d.state.dark, false);
                 let _ = InvalidateRect(hwnd, None, false);
@@ -1237,6 +1244,8 @@ pub fn show_manager_tab(
             visible_apps: Vec::new(),
             app_icons: HashMap::new(),
             active_info: None,
+            update_banner: Arc::new(Mutex::new(None)),
+            update_checking: Arc::new(AtomicBool::new(false)),
         }));
 
         let title = to_wide("LARP Manager");

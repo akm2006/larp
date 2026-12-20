@@ -706,3 +706,47 @@ pub fn extract_latest_singbox_zip_asset(json: &str) -> Option<(String, Option<St
     None
 }
 
+pub const LARP_RELEASES_API_URL: &str =
+    "https://api.github.com/repos/akm2006/larp/releases/latest";
+const LARP_RELEASES_ALLOWED_HOSTS: &[&str] = &["api.github.com"];
+const LARP_RELEASES_HTML_PREFIX: &str = "https://github.com/akm2006/larp/releases/";
+
+pub fn parse_semver(tag: &str) -> Option<(u32, u32, u32)> {
+    let trimmed = tag.trim();
+    let no_v = trimmed
+        .strip_prefix('v')
+        .or_else(|| trimmed.strip_prefix('V'))
+        .unwrap_or(trimmed);
+    let core = no_v.split('-').next()?;
+    let mut parts = core.split('.');
+    let major = parts.next()?.parse::<u32>().ok()?;
+    let minor = parts.next()?.parse::<u32>().ok()?;
+    let patch = parts.next()?.parse::<u32>().ok()?;
+    if parts.next().is_some() {
+        return None;
+    }
+    Some((major, minor, patch))
+}
+
+pub fn is_newer_version(current: &str, candidate: &str) -> bool {
+    match (parse_semver(current), parse_semver(candidate)) {
+        (Some(cur), Some(cand)) => cand > cur,
+        _ => false,
+    }
+}
+
+pub fn extract_latest_larp_release(json: &str) -> Result<(String, String), String> {
+    let tag = find_json_string_field_in_obj(json, "tag_name")
+        .filter(|s| parse_semver(s).is_some())
+        .ok_or_else(|| "Latest release tag was missing or invalid".to_string())?;
+    let url = find_json_string_field_in_obj(json, "html_url")
+        .filter(|s| s.starts_with(LARP_RELEASES_HTML_PREFIX) && parse_https_url(s).is_ok())
+        .ok_or_else(|| "Latest release URL was missing or disallowed".to_string())?;
+    Ok((tag, url))
+}
+
+pub fn check_latest_larp_release() -> Result<(String, String), String> {
+    let json = winhttp_get_text(LARP_RELEASES_API_URL, LARP_RELEASES_ALLOWED_HOSTS, 256 * 1024)?;
+    extract_latest_larp_release(&json)
+}
+

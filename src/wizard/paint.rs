@@ -755,12 +755,14 @@ if data.state.svc_host_outdated {
     );
 }
 
-// Diagnostics & Reset utility row (merged from former System tab)
+// Diagnostics, Updates & Reset utility row (merged from former System tab)
 let util_y = ctx.top_y + s(436, ctx.dpi);
-let u_w = (ctx.pane_w - s(16, ctx.dpi)) / 3;
+let u_w = (ctx.pane_w - s(24, ctx.dpi)) / 4;
+let upd_busy = data.update_checking.load(Ordering::SeqCst);
 for (idx, (lbl, hit)) in [
     ("Copy Diagnostics", HitId::BtnCopyDiag),
     ("Open Log File", HitId::BtnOpenLog),
+    (if upd_busy { "Checking..." } else { "Check Updates" }, HitId::BtnCheckUpdate),
     ("Uninstall Services", HitId::BtnUninstallSvcs),
 ]
 .iter()
@@ -768,8 +770,11 @@ for (idx, (lbl, hit)) in [
 {
     let ux = ctx.pane_x + (idx as i32) * (u_w + s(8, ctx.dpi));
     let urc = pt(ux, util_y, u_w, s(30, ctx.dpi));
-    draw_fluent_button(cv, urc, lbl, crate::fluent::UiState { hovered: data.hovered == Some(*hit), pressed: data.pressed == Some(*hit), disabled: false }, crate::fluent::ButtonStyle { kind: ButtonKind::Standard, dpi: ctx.dpi, font: ctx.f_small, pal: ctx.pal });
-    data.hits.push((urc, *hit));
+    let disabled = *hit == HitId::BtnCheckUpdate && upd_busy;
+    draw_fluent_button(cv, urc, lbl, crate::fluent::UiState { hovered: data.hovered == Some(*hit), pressed: data.pressed == Some(*hit), disabled }, crate::fluent::ButtonStyle { kind: ButtonKind::Standard, dpi: ctx.dpi, font: ctx.f_small, pal: ctx.pal });
+    if !disabled {
+        data.hits.push((urc, *hit));
+    }
 }
 
 }
