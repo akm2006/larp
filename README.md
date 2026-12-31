@@ -9,6 +9,7 @@
 <p align="center">
   <img src="https://img.shields.io/badge/Windows-10%20%2F%2011%20x64-0078D4?style=flat-square&logo=windows" alt="Windows 10/11 x64" />
   <img src="https://img.shields.io/badge/Rust-Win32%20Native-DEA584?style=flat-square&logo=rust" alt="Rust Win32" />
+  <a href="#quick-start"><img src="https://img.shields.io/badge/WinGet-akm2006.LARP-0078D4?style=flat-square" alt="WinGet" /></a>
   <img src="https://img.shields.io/badge/Version-v1.0.0-blue?style=flat-square" alt="v1.0.0" />
   <img src="https://img.shields.io/badge/License-MIT-green?style=flat-square" alt="MIT License" />
   <a href="https://github.com/akm2006/larp/actions/workflows/ci.yml"><img src="https://github.com/akm2006/larp/actions/workflows/ci.yml/badge.svg" alt="CI" /></a>
@@ -95,13 +96,20 @@ LARP keeps the default install lean and is transparent about what runs built-in 
 
 ## Quick Start
 
-1. Download **`LARP-Setup-x64.exe`** (or extract **`LARP-Portable-x64.zip`**) from [Releases](https://github.com/akm2006/larp/releases/latest).
-2. Run the installer or launch `larp.exe` (first run opens the setup wizard automatically).
-3. In **LARP Manager**:
+Install via **WinGet** (recommended):
+
+```powershell
+winget install akm2006.LARP
+```
+
+Or download **`LARP-Setup-x64.exe`** (or extract **`LARP-Portable-x64.zip`**) directly from [Releases](https://github.com/akm2006/larp/releases/latest).
+
+1. Launch `larp.exe` (first run opens the setup wizard automatically).
+2. In **LARP Manager**:
    - Click **Setup Native (1 UAC)** on *Cloudflare WARP* if you want zero-MSI WARP.
    - Drag and drop your `.conf` / `.wg` / `.ovpn` / `.zip` VPN configs into **VPN Servers** and click **Import (1 UAC)**.
    - Optionally configure **Smart Routing** (and install `sing-box` TUN only if you want per-app routing for non-browser apps).
-4. Use the taskbar **Chameleon** icon daily with **0 UAC prompts**.
+3. Use the taskbar **Chameleon** icon daily with **0 UAC prompts**.
 
 ---
 
@@ -120,9 +128,9 @@ Get-FileHash .\LARP-Portable-x64.zip -Algorithm SHA256
 
 ## Updating LARP
 
-- **In-place installer upgrade:** Download the latest `LARP-Setup-x64.exe` from [Releases](https://github.com/akm2006/larp/releases/latest) and run it over your existing install. It closes a running tray instance cleanly and preserves all settings, VPN servers, and Smart Routing rules.
+- **WinGet:** Update anytime with `winget upgrade akm2006.LARP`.
+- **In-place installer upgrade:** Or download the latest `LARP-Setup-x64.exe` from [Releases](https://github.com/akm2006/larp/releases/latest) and run it over your existing install. It closes a running tray instance cleanly and preserves all settings, VPN servers, and Smart Routing rules.
 - **Background service host:** If a release updates the privileged service host, **LARP Manager → Advanced** displays a one-click **Update Service** prompt (`1 UAC`).
-- **WinGet (coming soon):** After the initial public release is accepted into `microsoft/winget-pkgs`, updates will also be available via `winget upgrade akm2006.LARP`.
 
 ---
 
